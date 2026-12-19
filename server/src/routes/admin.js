@@ -2,6 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import User from "../models/User.js";
+import Patient from "../models/Patient.js";
 import { authenticate, allowRoles } from "../middleware/auth.js";
 
 const router = Router();
@@ -13,7 +14,7 @@ const createUserSchema = z.object({
   password: z.string().min(12).max(128),
   role: z.enum(["admin", "doctor", "staff", "patient"]),
   phone: z.string().max(30).optional(),
-  specialty: z.string().max(100).optional()
+  specialty: z.string().max(100).optional(),\n  licenseNumber: z.string().max(80).optional(),\n  department: z.string().optional()
 });
 
 router.get("/users", async (_req, res, next) => {
