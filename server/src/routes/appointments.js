@@ -8,16 +8,17 @@ import { authenticate, allowRoles } from "../middleware/auth.js";
 const router = Router();
 router.use(authenticate);
 
-router.get("/", allowRoles("admin", "doctor", "staff"), async (req, res, next) => {
+router.get("/", allowRoles("admin", "doctor", "staff", "patient"), async (req, res, next) => {
   try {
     const filter = {};
     if (req.user.role === "doctor") filter.doctor = req.user._id;
+    if (req.user.role === "patient") { const profile = await Patient.findOne({ user: req.user._id }); if (!profile) return res.json({ items: [] }); filter.patient = profile._id; }
     const items = await Appointment.find(filter).populate("patient", "patientNumber fullName phone").populate("doctor", "name").sort({ scheduledAt: 1 }).limit(200);
     res.json({ items });
   } catch (error) { next(error); }
 });
 
-router.post("/", allowRoles("admin", "staff"), async (req, res, next) => {
+router.post("/", allowRoles("admin", "staff", "patient"), async (req, res, next) => {
   try {
     const schema = z.object({
       patient: z.string().min(1),
