@@ -15,5 +15,6 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - run: npm --workspace server run check
       - run: npm test
       - run: npm run build
