@@ -119,9 +119,17 @@ router.patch("/admissions/:id/discharge", allowRoles("admin", "doctor", "staff")
   } catch (e) { next(e); }
 });
 
-router.get("/prescriptions", allowRoles("admin", "doctor", "staff"), async (_req, res, next) => {
-  try { res.json({ items: await Prescription.find().populate("patient", "patientNumber fullName").populate("doctor", "name").sort({ issuedAt: -1 }).limit(300).lean() }); }
-  catch (e) { next(e); }
+router.get("/prescriptions", allowRoles("admin", "doctor", "staff", "patient"), async (req, res, next) => {
+  try {
+    const filter = {};
+    if (req.user.role === "doctor") filter.doctor = req.user._id;
+    if (req.user.role === "patient") {
+      const profile = await Patient.findOne({ user: req.user._id });
+      if (!profile) return res.json({ items: [] });
+      filter.patient = profile._id;
+    }
+    res.json({ items: await Prescription.find(filter).populate("patient", "patientNumber fullName").populate("doctor", "name").sort({ issuedAt: -1 }).limit(300).lean() });
+  } catch (e) { next(e); }
 });
 router.post("/prescriptions", allowRoles("admin", "doctor"), async (req, res, next) => {
   try {
@@ -134,9 +142,11 @@ router.post("/prescriptions", allowRoles("admin", "doctor"), async (req, res, ne
   } catch (e) { next(e); }
 });
 
-router.get("/lab-orders", allowRoles("admin", "doctor", "staff"), async (_req, res, next) => {
-  try { res.json({ items: await LabOrder.find().populate("patient", "patientNumber fullName").populate("orderedBy", "name").sort({ createdAt: -1 }).limit(300).lean() }); }
-  catch (e) { next(e); }
+router.get("/lab-orders", allowRoles("admin", "doctor", "staff"), async (req, res, next) => {
+  try {
+    const filter = req.user.role === "doctor" ? { orderedBy: req.user._id } : {};
+    res.json({ items: await LabOrder.find(filter).populate("patient", "patientNumber fullName").populate("orderedBy", "name").sort({ createdAt: -1 }).limit(300).lean() });
+  } catch (e) { next(e); }
 });
 router.post("/lab-orders", allowRoles("admin", "doctor"), async (req, res, next) => {
   try {
