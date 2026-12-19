@@ -30,6 +30,7 @@ const NAV = {
 };
 
 const MODULES = {
+  Appointments: { path: "/appointments", fields: ["scheduledAt", "patient.fullName", "doctor.name", "status"], create: [{ name: "patient", label: "Patient record ID", required: true }, { name: "doctor", label: "Choose doctor", type: "doctor", required: true }, { name: "scheduledAt", label: "Appointment date and time", type: "datetime-local", required: true }, { name: "reason", label: "Reason for visit" }] },
   "My appointments": { path: "/appointments", fields: ["scheduledAt", "doctor.name", "status"], create: [{ name: "doctor", label: "Choose doctor", type: "doctor", required: true }, { name: "scheduledAt", label: "Appointment date and time", type: "datetime-local", required: true }, { name: "reason", label: "Reason for visit" }] },
   Patients: { path: "/patients", key: "items", fields: ["fullName", "patientNumber", "_id", "phone", "email", "createdAt"], create: [{ name: "fullName", label: "Full name", required: true }, { name: "phone", label: "Phone" }, { name: "email", label: "Email", type: "email" }, { name: "dateOfBirth", label: "Date of birth", type: "date" }, { name: "gender", label: "Gender", type: "select", options: ["female", "male", "other", "prefer_not_to_say"] }, { name: "bloodGroup", label: "Blood group" }, { name: "address", label: "Address" }] },
   Doctors: { path: "/clinical/doctors", fields: ["name", "email", "phone", "specialty"] },
@@ -104,7 +105,8 @@ export default function App() {
         if (!config && !ENDPOINT[page]) return;
         const result = await request(config?.path || ENDPOINT[page]);
         setData(result.items || (result.patient ? [result.patient] : []));
-        if (page === "Doctors") setDoctors(result.items || []);
+        if (page === "Doctors" || page === "Appointments") setDoctors(result.items || []);
+        if (page === "Appointments") { const doctorResult = await request("/clinical/doctors"); setDoctors(doctorResult.items || []); }
       }
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
@@ -170,7 +172,8 @@ export default function App() {
     (active === "Pharmacy" && ["admin", "staff"].includes(user?.role)) ||
     (active === "Billing" && ["admin", "staff"].includes(user?.role)) ||
     (active === "User management" && user?.role === "admin") ||
-    (active === "My appointments" && user?.role === "patient")
+    (active === "My appointments" && user?.role === "patient") ||
+    (active === "Appointments" && ["admin", "staff"].includes(user?.role))
   );
 
   if (!token || !user) return <div className="login-shell"><div className="login-card"><div className="brand-mark"><HeartPulse size={25}/></div><p className="eyebrow">CAREPOINT HEALTHCARE</p><h1>Welcome back</h1><p className="muted">Sign in to your hospital workspace.</p><form onSubmit={login} className="login-form"><label>Email address<input name="email" type="email" placeholder="you@hospital.com" required /></label><label>Password<input name="password" type="password" placeholder="Your password" minLength="8" required /></label><button className="primary full">Sign in <ArrowUpRight size={17}/></button></form>{error && <p className="error">{error}</p>}<p className="hint">Your account is created by the hospital administrator.</p></div></div>;
