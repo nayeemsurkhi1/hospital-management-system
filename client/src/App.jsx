@@ -30,7 +30,7 @@ const NAV = {
 };
 
 const MODULES = {
-  Patients: { path: "/patients", key: "items", fields: ["fullName", "patientNumber", "phone", "email", "createdAt"], create: [{ name: "fullName", label: "Full name", required: true }, { name: "phone", label: "Phone" }, { name: "email", label: "Email", type: "email" }, { name: "dateOfBirth", label: "Date of birth", type: "date" }, { name: "gender", label: "Gender", type: "select", options: ["female", "male", "other", "prefer_not_to_say"] }, { name: "bloodGroup", label: "Blood group" }, { name: "address", label: "Address" }] },
+  "My appointments": { path: "/appointments", fields: ["scheduledAt", "doctor.name", "status"], create: [{ name: "doctor", label: "Doctor user ID", required: true }, { name: "scheduledAt", label: "Appointment date and time", type: "datetime-local", required: true }, { name: "reason", label: "Reason for visit" }] },\n  Patients: { path: "/patients", key: "items", fields: ["fullName", "patientNumber", "phone", "email", "createdAt"], create: [{ name: "fullName", label: "Full name", required: true }, { name: "phone", label: "Phone" }, { name: "email", label: "Email", type: "email" }, { name: "dateOfBirth", label: "Date of birth", type: "date" }, { name: "gender", label: "Gender", type: "select", options: ["female", "male", "other", "prefer_not_to_say"] }, { name: "bloodGroup", label: "Blood group" }, { name: "address", label: "Address" }] },
   Doctors: { path: "/clinical/doctors", fields: ["name", "email", "phone", "specialty"] },
   Staff: { path: "/staff", fields: ["name", "email", "phone", "isActive", "createdAt"] },
   Departments: { path: "/clinical/departments", fields: ["name", "code", "description", "isActive"], create: [{ name: "name", label: "Department name", required: true }, { name: "code", label: "Department code", required: true }, { name: "description", label: "Description" }] },
@@ -157,7 +157,7 @@ export default function App() {
     (active === "Admissions" && ["admin", "staff"].includes(user?.role)) ||
     (active === "Laboratory" && ["admin", "doctor"].includes(user?.role)) ||
     (active === "Pharmacy" && ["admin", "staff"].includes(user?.role)) ||
-    (active === "User management" && user?.role === "admin")
+    (active === "User management" && user?.role === "admin") ||\n    (active === "My appointments" && user?.role === "patient")
   );
 
   if (!token || !user) return <div className="login-shell"><div className="login-card"><div className="brand-mark"><HeartPulse size={25}/></div><p className="eyebrow">CAREPOINT HEALTHCARE</p><h1>Welcome back</h1><p className="muted">Sign in to your hospital workspace.</p><form onSubmit={login} className="login-form"><label>Email address<input name="email" type="email" placeholder="you@hospital.com" required /></label><label>Password<input name="password" type="password" placeholder="Your password" minLength="8" required /></label><button className="primary full">Sign in <ArrowUpRight size={17}/></button></form>{error && <p className="error">{error}</p>}<p className="hint">Your account is created by the hospital administrator.</p></div></div>;
