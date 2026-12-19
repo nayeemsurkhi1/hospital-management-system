@@ -104,6 +104,7 @@ export default function App() {
         if (!config && !ENDPOINT[page]) return;
         const result = await request(config?.path || ENDPOINT[page]);
         setData(result.items || (result.patient ? [result.patient] : []));
+        if (page === "Doctors") setDoctors(result.items || []);
       }
     } catch (e) { setError(e.message); }
     finally { setBusy(false); }
