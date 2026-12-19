@@ -4,6 +4,7 @@ import { z } from "zod";
 import User from "../models/User.js";
 import Patient from "../models/Patient.js";
 import { authenticate, allowRoles } from "../middleware/auth.js";
+import Appointment from "../models/Appointment.js";
 
 const router = Router();
 router.use(authenticate, allowRoles("admin"));
@@ -14,7 +15,9 @@ const createUserSchema = z.object({
   password: z.string().min(12).max(128),
   role: z.enum(["admin", "doctor", "staff", "patient"]),
   phone: z.string().max(30).optional(),
-  specialty: z.string().max(100).optional(),\n  licenseNumber: z.string().max(80).optional(),\n  department: z.string().optional()
+  specialty: z.string().max(100).optional(),
+  licenseNumber: z.string().max(80).optional(),
+  department: z.string().optional()
 });
 
 router.get("/users", async (_req, res, next) => {
@@ -30,7 +33,11 @@ router.post("/users", async (req, res, next) => {
     if (!parsed.success) return res.status(400).json({ message: "Invalid user details", errors: parsed.error.flatten() });
     const { password, ...details } = parsed.data;
     const user = await User.create({ ...details, passwordHash: await bcrypt.hash(password, 12) });
-    res.status(201).json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, phone: user.phone, isActive: user.isActive } });
+    if (user.role === "patient") {
+      try { await Patient.create({ user: user._id, fullName: user.name, email: user.email, phone: user.phone }); }
+      catch (error) { await User.findByIdAndDelete(user._id); throw error; }
+    }
+    res.status(201).json({ user: { id: user.id, name: user.name, email: user.email, role: user.role, phone: user.phone, specialty: user.specialty, isActive: user.isActive } });
   } catch (error) { next(error); }
 });
 
@@ -39,7 +46,7 @@ router.patch("/users/:id", async (req, res, next) => {
     const parsed = z.object({
       name: z.string().trim().min(2).max(120).optional(),
       phone: z.string().max(30).optional(),
-      role: z.enum(["admin", "doctor", "staff", "patient"]).optional(),
+      specialty: z.string().max(100).optional(),
       isActive: z.boolean().optional()
     }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Invalid user update" });
@@ -52,12 +59,11 @@ router.patch("/users/:id", async (req, res, next) => {
 
 router.get("/dashboard", async (_req, res, next) => {
   try {
-    const [users, patients, appointments, activeUsers] = await Promise.all([
-      User.countDocuments(), User.countDocuments({ role: "patient" }),
-      (await import("../models/Appointment.js")).default.countDocuments(),
-      User.countDocuments({ isActive: true })
+    const [users, patients, appointments, activeUsers, doctors, staff] = await Promise.all([
+      User.countDocuments(), Patient.countDocuments(), Appointment.countDocuments(),
+      User.countDocuments({ isActive: true }), User.countDocuments({ role: "doctor" }), User.countDocuments({ role: "staff" })
     ]);
-    res.json({ totals: { users, patients, appointments, activeUsers } });
+    res.json({ totals: { users, patients, appointments, activeUsers, doctors, staff } });
   } catch (error) { next(error); }
 });
 
