@@ -161,6 +161,14 @@ export default function App() {
     finally { setBusy(false); }
   }
 
+  async function updateAppointmentStatus(id, status) {
+    try {
+      await request(`/appointments/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+      setNotice("Appointment status updated.");
+      await loadPage(active);
+    } catch (e) { setError(e.message); }
+  }
+
   const nav = NAV[user?.role] || [];
   const filtered = useMemo(() => data.filter(row => JSON.stringify(row).toLowerCase().includes(query.toLowerCase())), [data, query]);
   const canCreate = MODULES[active]?.create && (
@@ -197,7 +205,7 @@ export default function App() {
         {active === "Overview" ? <>
           <div className="stats-grid">{stats.map(({label,value,icon:Icon,tone}) => <div className="stat-card" key={label}><div className={`stat-icon ${tone}`}><Icon size={19}/></div><p>{label}</p><h2>{value}</h2><small>Live database summary</small></div>)}</div>
           <div className="content-grid"><section className="panel"><div className="panel-head"><div><h3>{user.role === "patient" ? "My appointments" : "Recent patients"}</h3><p>Latest activity in your workspace</p></div><button className="text-btn" onClick={() => setActive(user.role === "patient" ? "My appointments" : "Patients")}>View all <ArrowUpRight size={15}/></button></div>{user.role === "patient" ? <DataTable rows={appointments.slice(0,6)} fields={["scheduledAt","doctor.name","status"]}/> : <DataTable rows={patients.slice(0,6)} fields={["fullName","patientNumber","phone"]}/>}</section><section className="panel"><div className="panel-head"><div><h3>Appointments</h3><p>Scheduled visits</p></div><CalendarDays size={19} className="subtle-icon"/></div>{appointments.length ? appointments.slice(0,6).map(item => <div className="appointment-row" key={item._id}><div className="appointment-icon"><Clock3 size={17}/></div><div className="appointment-info"><b>{item.patient?.fullName || "Your visit"}</b><small>{item.doctor?.name ? `Dr. ${item.doctor.name}` : new Date(item.scheduledAt).toLocaleString()}</small></div><span className={`status ${item.status}`}>{item.status?.replace("_"," ")}</span></div>) : <Empty text="No appointments yet"/>}</section></div>
-        </> : <section className="panel"><div className="panel-head"><div><h3>{active}</h3><p>{filtered.length} records</p></div><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search records"/></div></div>{busy ? <Empty text="Loading records…"/> : active === "My profile" ? <ProfileCard patient={data[0]}/> : active === "My prescriptions" ? <DataTable rows={filtered} fields={["issuedAt","diagnosis","doctor.name"]}/> : <DataTable rows={filtered} fields={MODULES[active]?.fields || ["scheduledAt","patient.fullName","doctor.name","status"]}/>}</section>}
+        </> : <section className="panel"><div className="panel-head"><div><h3>{active}</h3><p>{filtered.length} records</p></div><div className="search-box"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search records"/></div></div>{busy ? <Empty text="Loading records…"/> : active === "My profile" ? <ProfileCard patient={data[0]}/> : active === "My prescriptions" ? <DataTable rows={filtered} fields={["issuedAt","diagnosis","doctor.name"]}/> : active === "Appointments" || active === "My appointments" ? <AppointmentTable rows={filtered} canUpdate={user.role !== "patient"} onStatusChange={updateAppointmentStatus}/> : <DataTable rows={filtered} fields={MODULES[active]?.fields || ["scheduledAt","patient.fullName","doctor.name","status"]}/>}</section>}
         <footer>CarePoint Hospital Management System <span>•</span> Development environment</footer>
       </section>
     </main>
@@ -215,6 +223,12 @@ function DataTable({rows, fields}) {
   if (!rows?.length) return <Empty text="No records found"/>;
   return <div className="table-wrap"><table><thead><tr>{fields.map(field=><th key={field}>{field.split(".").at(-1).replace(/([A-Z])/g," $1")}</th>)}</tr></thead><tbody>{rows.map((row,index)=><tr key={row._id || index}>{fields.map(field=><td key={field}>{display(getValue(row,field),field)}</td>)}</tr>)}</tbody></table></div>;
 }
+
+function AppointmentTable({rows, canUpdate, onStatusChange}) {
+  if (!rows?.length) return <Empty text="No appointments found"/>;
+  return <div className="table-wrap"><table><thead><tr><th>Date and time</th><th>Patient</th><th>Doctor</th><th>Status</th>{canUpdate && <th>Update status</th>}</tr></thead><tbody>{rows.map(row=><tr key={row._id}><td>{new Date(row.scheduledAt).toLocaleString()}</td><td>{row.patient?.fullName || "—"}</td><td>{row.doctor?.name || "—"}</td><td><span className={`status ${row.status}`}>{row.status?.replace("_"," ")}</span></td>{canUpdate && <td><select value={row.status} onChange={e=>onStatusChange(row._id,e.target.value)}><option value="scheduled">Scheduled</option><option value="checked_in">Checked in</option><option value="in_consultation">In consultation</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option><option value="no_show">No show</option></select></td>}</tr>)}</tbody></table></div>;
+}
+
 function ProfileCard({patient}) {
   if (!patient) return <Empty text="Your patient profile has not been linked. Please contact reception."/>;
   return <div className="profile-details">{[["Patient name",patient.fullName],["Patient ID",patient.patientNumber],["Phone",patient.phone],["Email",patient.email],["Date of birth",patient.dateOfBirth],["Blood group",patient.bloodGroup],["Address",patient.address]].map(([label,value])=><div key={label}><small>{label}</small><b>{display(value,label)}</b></div>)}</div>;
