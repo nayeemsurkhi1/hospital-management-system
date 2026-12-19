@@ -158,7 +158,8 @@ export default function App() {
     (active === "Admissions" && ["admin", "staff"].includes(user?.role)) ||
     (active === "Laboratory" && ["admin", "doctor"].includes(user?.role)) ||
     (active === "Pharmacy" && ["admin", "staff"].includes(user?.role)) ||
-    (active === "User management" && user?.role === "admin") ||\n    (active === "My appointments" && user?.role === "patient")
+    (active === "User management" && user?.role === "admin") ||
+    (active === "My appointments" && user?.role === "patient")
   );
 
   if (!token || !user) return <div className="login-shell"><div className="login-card"><div className="brand-mark"><HeartPulse size={25}/></div><p className="eyebrow">CAREPOINT HEALTHCARE</p><h1>Welcome back</h1><p className="muted">Sign in to your hospital workspace.</p><form onSubmit={login} className="login-form"><label>Email address<input name="email" type="email" placeholder="you@hospital.com" required /></label><label>Password<input name="password" type="password" placeholder="Your password" minLength="8" required /></label><button className="primary full">Sign in <ArrowUpRight size={17}/></button></form>{error && <p className="error">{error}</p>}<p className="hint">Your account is created by the hospital administrator.</p></div></div>;
