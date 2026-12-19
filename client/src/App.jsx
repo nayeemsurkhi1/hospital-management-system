@@ -143,6 +143,14 @@ export default function App() {
       const field = config.create.find(item => item.name === key);
       payload[key] = field?.type === "number" ? Number(value) : field?.type === "datetime-local" ? new Date(value).toISOString() : value;
     }
+    if (active === "Prescriptions") {
+      payload.medicines = [{ name: payload.medicineName, dosage: payload.dosage, frequency: payload.frequency, duration: payload.duration }];
+      delete payload.medicineName; delete payload.dosage; delete payload.frequency; delete payload.duration;
+    }
+    if (active === "Billing") {
+      payload.items = [{ description: payload.description, quantity: payload.quantity, unitPrice: payload.unitPrice }];
+      delete payload.description; delete payload.quantity; delete payload.unitPrice;
+    }
     try {
       await request(config.path, { method: "POST", body: JSON.stringify(payload) });
       setModal(false); setNotice(`${active} record created successfully.`);
@@ -157,8 +165,10 @@ export default function App() {
     (active === "Patients" && ["admin", "staff"].includes(user?.role)) ||
     (active === "Departments" && user?.role === "admin") ||
     (active === "Admissions" && ["admin", "staff"].includes(user?.role)) ||
-    (active === "Laboratory" && ["admin", "doctor"].includes(user?.role)) ||\n    (active === "Prescriptions" && ["admin", "doctor"].includes(user?.role)) ||
-    (active === "Pharmacy" && ["admin", "staff"].includes(user?.role)) ||\n    (active === "Billing" && ["admin", "staff"].includes(user?.role)) ||
+    (active === "Laboratory" && ["admin", "doctor"].includes(user?.role)) ||
+    (active === "Prescriptions" && ["admin", "doctor"].includes(user?.role)) ||
+    (active === "Pharmacy" && ["admin", "staff"].includes(user?.role)) ||
+    (active === "Billing" && ["admin", "staff"].includes(user?.role)) ||
     (active === "User management" && user?.role === "admin") ||
     (active === "My appointments" && user?.role === "patient")
   );
