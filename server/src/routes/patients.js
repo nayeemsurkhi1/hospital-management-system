@@ -55,6 +55,7 @@ router.get("/:id", allowRoles("admin", "doctor", "staff"), async (req, res, next
   try {
     const patient = await Patient.findById(req.params.id);
     if (!patient) return res.status(404).json({ message: "Patient not found" });
+    if (req.user.role === "doctor" && !await Appointment.exists({ doctor: req.user._id, patient: patient._id })) return res.status(404).json({ message: "Patient not found" });
     res.json({ patient });
   } catch (error) { next(error); }
 });
