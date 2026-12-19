@@ -12,8 +12,12 @@ router.get("/", allowRoles("admin", "doctor", "staff", "patient"), async (req, r
   try {
     const filter = {};
     if (req.user.role === "doctor") filter.doctor = req.user._id;
-    if (req.user.role === "patient") { const profile = await Patient.findOne({ user: req.user._id }); if (!profile) return res.json({ items: [] }); filter.patient = profile._id; }
-    const items = await Appointment.find(filter).populate("patient", "patientNumber fullName phone").populate("doctor", "name").sort({ scheduledAt: 1 }).limit(200);
+    if (req.user.role === "patient") {
+      const profile = await Patient.findOne({ user: req.user._id });
+      if (!profile) return res.json({ items: [] });
+      filter.patient = profile._id;
+    }
+    const items = await Appointment.find(filter).populate("patient", "patientNumber fullName phone").populate("doctor", "name specialty").sort({ scheduledAt: 1 }).limit(200);
     res.json({ items });
   } catch (error) { next(error); }
 });
@@ -24,17 +28,33 @@ router.post("/", allowRoles("admin", "staff", "patient"), async (req, res, next)
       patient: z.string().optional(),
       doctor: z.string().min(1),
       scheduledAt: z.coerce.date(),
-      durationMinutes: z.number().int().min(5).max(240).optional(),
+      durationMinutes: z.coerce.number().int().min(5).max(240).optional(),
       reason: z.string().max(1000).optional()
     });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) return res.status(400).json({ message: "Invalid appointment details" });
+    if (!parsed.success) return res.status(400).json({ message: "Invalid appointment details", errors: parsed.error.flatten() });
+    if (parsed.data.scheduledAt <= new Date()) return res.status(400).json({ message: "Appointment must be scheduled in the future" });
+    const patientId = req.user.role === "patient"
+      ? (await Patient.findOne({ user: req.user._id }))?._id
+      : parsed.data.patient;
+    if (!patientId) return res.status(404).json({ message: "Patient profile not found. Contact reception." });
     const [patient, doctor] = await Promise.all([
-      Patient.findById(parsed.data.patient),
+      Patient.findById(patientId),
       User.findOne({ _id: parsed.data.doctor, role: "doctor", isActive: true })
     ]);
     if (!patient || !doctor) return res.status(400).json({ message: "Select an existing patient and active doctor" });
-    const appointment = await Appointment.create({ ...parsed.data, createdBy: req.user._id });
+    const durationMinutes = parsed.data.durationMinutes || 30;
+    const slotEnd = new Date(parsed.data.scheduledAt.getTime() + durationMinutes * 60000);
+    const conflict = await Appointment.exists({
+      doctor: doctor._id,
+      status: { $in: ["scheduled", "checked_in", "in_consultation"] },
+      scheduledAt: { $gte: parsed.data.scheduledAt, $lt: slotEnd }
+    });
+    if (conflict) return res.status(409).json({ message: "Doctor already has an appointment in this time slot" });
+    const appointment = await Appointment.create({
+      patient: patient._id, doctor: doctor._id, scheduledAt: parsed.data.scheduledAt,
+      durationMinutes, reason: parsed.data.reason, createdBy: req.user._id
+    });
     res.status(201).json({ appointment });
   } catch (error) { next(error); }
 });
