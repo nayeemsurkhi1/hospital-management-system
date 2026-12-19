@@ -191,7 +191,8 @@ export default function App() {
   </div>;
 }
 
-function Field({field}) {
+function Field({field, doctors = []}) {
+  if (field.type === "doctor") return <select name={field.name} required={field.required}><option value="">Choose a doctor</option>{doctors.map(doctor => <option key={doctor._id} value={doctor._id}>{doctor.name}{doctor.specialty ? ` · ${doctor.specialty}` : ""}</option>)}</select>;
   if (field.type === "select") return <select name={field.name} required={field.required}><option value="">Select {field.label.toLowerCase()}</option>{field.options.map(option => <option key={option} value={option}>{option.replaceAll("_"," ")}</option>)}</select>;
   return <input name={field.name} type={field.type || "text"} required={field.required} minLength={field.name === "password" ? 12 : undefined} placeholder={field.label}/>;
 }
