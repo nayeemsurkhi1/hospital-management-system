@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import Patient from "../models/Patient.js";
+import Appointment from "../models/Appointment.js";
 import { authenticate, allowRoles } from "../middleware/auth.js";
 
 const router = Router();
@@ -29,6 +30,10 @@ router.get("/", allowRoles("admin", "doctor", "staff"), async (req, res, next) =
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
     const filter = req.query.q ? { fullName: { $regex: String(req.query.q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } } : {};
+    if (req.user.role === "doctor") {
+      const assignments = await Appointment.distinct("patient", { doctor: req.user._id });
+      filter._id = { $in: assignments };
+    }
     const [items, total] = await Promise.all([
       Patient.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
       Patient.countDocuments(filter)
