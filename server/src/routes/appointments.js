@@ -21,7 +21,7 @@ router.get("/", allowRoles("admin", "doctor", "staff", "patient"), async (req, r
 router.post("/", allowRoles("admin", "staff", "patient"), async (req, res, next) => {
   try {
     const schema = z.object({
-      patient: z.string().min(1),
+      patient: z.string().optional(),
       doctor: z.string().min(1),
       scheduledAt: z.coerce.date(),
       durationMinutes: z.number().int().min(5).max(240).optional(),
