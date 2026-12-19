@@ -31,15 +31,15 @@ const NAV = {
 
 const MODULES = {
   "My appointments": { path: "/appointments", fields: ["scheduledAt", "doctor.name", "status"], create: [{ name: "doctor", label: "Choose doctor", type: "doctor", required: true }, { name: "scheduledAt", label: "Appointment date and time", type: "datetime-local", required: true }, { name: "reason", label: "Reason for visit" }] },
-  Patients: { path: "/patients", key: "items", fields: ["fullName", "patientNumber", "phone", "email", "createdAt"], create: [{ name: "fullName", label: "Full name", required: true }, { name: "phone", label: "Phone" }, { name: "email", label: "Email", type: "email" }, { name: "dateOfBirth", label: "Date of birth", type: "date" }, { name: "gender", label: "Gender", type: "select", options: ["female", "male", "other", "prefer_not_to_say"] }, { name: "bloodGroup", label: "Blood group" }, { name: "address", label: "Address" }] },
+  Patients: { path: "/patients", key: "items", fields: ["fullName", "patientNumber", "_id", "phone", "email", "createdAt"], create: [{ name: "fullName", label: "Full name", required: true }, { name: "phone", label: "Phone" }, { name: "email", label: "Email", type: "email" }, { name: "dateOfBirth", label: "Date of birth", type: "date" }, { name: "gender", label: "Gender", type: "select", options: ["female", "male", "other", "prefer_not_to_say"] }, { name: "bloodGroup", label: "Blood group" }, { name: "address", label: "Address" }] },
   Doctors: { path: "/clinical/doctors", fields: ["name", "email", "phone", "specialty"] },
   Staff: { path: "/staff", fields: ["name", "email", "phone", "isActive", "createdAt"] },
   Departments: { path: "/clinical/departments", fields: ["name", "code", "description", "isActive"], create: [{ name: "name", label: "Department name", required: true }, { name: "code", label: "Department code", required: true }, { name: "description", label: "Description" }] },
   Admissions: { path: "/clinical/admissions", fields: ["admissionNumber", "patient.fullName", "ward", "bedNumber", "status", "admittedAt"], create: [{ name: "patient", label: "Patient ID", required: true }, { name: "ward", label: "Ward", required: true }, { name: "bedNumber", label: "Bed number", required: true }, { name: "notes", label: "Notes" }] },
-  Prescriptions: { path: "/clinical/prescriptions", fields: ["patient.fullName", "doctor.name", "diagnosis", "issuedAt"] },
+  Prescriptions: { path: "/clinical/prescriptions", fields: ["patient.fullName", "doctor.name", "diagnosis", "issuedAt"], create: [{ name: "patient", label: "Patient record ID", required: true }, { name: "diagnosis", label: "Diagnosis", required: true }, { name: "medicineName", label: "Medicine name", required: true }, { name: "dosage", label: "Dosage" }, { name: "frequency", label: "Frequency" }, { name: "duration", label: "Duration" }, { name: "notes", label: "Notes" }] },
   Laboratory: { path: "/clinical/lab-orders", fields: ["patient.fullName", "testName", "priority", "status", "createdAt"], create: [{ name: "patient", label: "Patient ID", required: true }, { name: "testName", label: "Test name", required: true }, { name: "priority", label: "Priority", type: "select", options: ["routine", "urgent", "stat"] }] },
   Pharmacy: { path: "/clinical/medicines", fields: ["name", "sku", "category", "strength", "stock", "reorderLevel", "unitPrice", "expiryDate"], create: [{ name: "name", label: "Medicine name", required: true }, { name: "sku", label: "SKU", required: true }, { name: "category", label: "Category" }, { name: "strength", label: "Strength" }, { name: "stock", label: "Opening stock", type: "number", required: true }, { name: "reorderLevel", label: "Reorder level", type: "number" }, { name: "unitPrice", label: "Unit price (₹)", type: "number", required: true }] },
-  Billing: { path: "/clinical/invoices", fields: ["invoiceNumber", "patient.fullName", "subtotal", "total", "amountPaid", "status", "createdAt"] },
+  Billing: { path: "/clinical/invoices", fields: ["invoiceNumber", "patient.fullName", "subtotal", "total", "amountPaid", "status", "createdAt"], create: [{ name: "patient", label: "Patient record ID", required: true }, { name: "description", label: "Charge description", required: true }, { name: "quantity", label: "Quantity", type: "number", required: true }, { name: "unitPrice", label: "Unit price (₹)", type: "number", required: true }, { name: "discount", label: "Discount (₹)", type: "number" }, { name: "tax", label: "Tax (₹)", type: "number" }] },
   "User management": { path: "/admin/users", fields: ["name", "email", "role", "phone", "isActive", "createdAt"], create: [{ name: "name", label: "Full name", required: true }, { name: "email", label: "Email", type: "email", required: true }, { name: "password", label: "Temporary password (12+ characters)", type: "password", required: true }, { name: "role", label: "Role", type: "select", options: ["admin", "doctor", "staff", "patient"], required: true }, { name: "phone", label: "Phone" }] },
   "Audit logs": { path: "/clinical/audit-logs", fields: ["actor.name", "action", "resource", "resourceId", "createdAt"] }
 };
@@ -157,8 +157,8 @@ export default function App() {
     (active === "Patients" && ["admin", "staff"].includes(user?.role)) ||
     (active === "Departments" && user?.role === "admin") ||
     (active === "Admissions" && ["admin", "staff"].includes(user?.role)) ||
-    (active === "Laboratory" && ["admin", "doctor"].includes(user?.role)) ||
-    (active === "Pharmacy" && ["admin", "staff"].includes(user?.role)) ||
+    (active === "Laboratory" && ["admin", "doctor"].includes(user?.role)) ||\n    (active === "Prescriptions" && ["admin", "doctor"].includes(user?.role)) ||
+    (active === "Pharmacy" && ["admin", "staff"].includes(user?.role)) ||\n    (active === "Billing" && ["admin", "staff"].includes(user?.role)) ||
     (active === "User management" && user?.role === "admin") ||
     (active === "My appointments" && user?.role === "patient")
   );
