@@ -4,6 +4,7 @@ import { z } from "zod";
 import { authenticate, allowRoles } from "../middleware/auth.js";
 import Patient from "../models/Patient.js";
 import User from "../models/User.js";
+import Appointment from "../models/Appointment.js";
 
 const router = Router();
 router.use(authenticate);
@@ -136,6 +137,7 @@ router.post("/prescriptions", allowRoles("admin", "doctor"), async (req, res, ne
     const p = z.object({ patient: z.string(), diagnosis: z.string().min(2).max(2000), medicines: z.array(z.object({ name: z.string().min(1), dosage: z.string().optional(), frequency: z.string().optional(), duration: z.string().optional(), instructions: z.string().optional() })).min(1).max(30), notes: z.string().max(2000).optional() }).safeParse(req.body);
     if (!p.success) return res.status(400).json({ message: "Invalid prescription details" });
     if (!await Patient.exists({ _id: p.data.patient })) return res.status(404).json({ message: "Patient not found" });
+    if (req.user.role === "doctor" && !await Appointment.exists({ doctor: req.user._id, patient: p.data.patient })) return res.status(403).json({ message: "You can only prescribe for patients assigned to you" });
     const item = await Prescription.create({ ...p.data, doctor: req.user._id });
     await audit(req, "create", "prescription", item._id);
     res.status(201).json({ item });
@@ -153,6 +155,7 @@ router.post("/lab-orders", allowRoles("admin", "doctor"), async (req, res, next)
     const p = z.object({ patient: z.string(), testName: z.string().min(2).max(150), priority: z.enum(["routine", "urgent", "stat"]).optional() }).safeParse(req.body);
     if (!p.success) return res.status(400).json({ message: "Invalid lab order" });
     if (!await Patient.exists({ _id: p.data.patient })) return res.status(404).json({ message: "Patient not found" });
+    if (req.user.role === "doctor" && !await Appointment.exists({ doctor: req.user._id, patient: p.data.patient })) return res.status(403).json({ message: "You can only order tests for patients assigned to you" });
     const item = await LabOrder.create({ ...p.data, orderedBy: req.user._id });
     await audit(req, "create", "lab_order", item._id);
     res.status(201).json({ item });
