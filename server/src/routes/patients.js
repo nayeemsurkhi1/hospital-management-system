@@ -16,6 +16,14 @@ const patientInput = z.object({
   address: z.string().max(500).optional()
 });
 
+router.get("/me", allowRoles("patient"), async (req, res, next) => {
+  try {
+    const patient = await Patient.findOne({ user: req.user._id });
+    if (!patient) return res.status(404).json({ message: "Patient profile is not linked to this account. Contact reception." });
+    res.json({ patient });
+  } catch (error) { next(error); }
+});
+
 router.get("/", allowRoles("admin", "doctor", "staff"), async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
