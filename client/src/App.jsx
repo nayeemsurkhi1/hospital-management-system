@@ -25,12 +25,12 @@ const NAV = {
   ],
   patient: [
     ["Overview", LayoutDashboard], ["My appointments", CalendarDays],
-    ["My prescriptions", ClipboardList], ["My profile", UserRound]
+    ["My prescriptions", ClipboardList], ["Doctors", Stethoscope], ["My profile", UserRound]
   ]
 };
 
 const MODULES = {
-  "My appointments": { path: "/appointments", fields: ["scheduledAt", "doctor.name", "status"], create: [{ name: "doctor", label: "Doctor user ID", required: true }, { name: "scheduledAt", label: "Appointment date and time", type: "datetime-local", required: true }, { name: "reason", label: "Reason for visit" }] },
+  "My appointments": { path: "/appointments", fields: ["scheduledAt", "doctor.name", "status"], create: [{ name: "doctor", label: "Choose doctor", type: "doctor", required: true }, { name: "scheduledAt", label: "Appointment date and time", type: "datetime-local", required: true }, { name: "reason", label: "Reason for visit" }] },
   Patients: { path: "/patients", key: "items", fields: ["fullName", "patientNumber", "phone", "email", "createdAt"], create: [{ name: "fullName", label: "Full name", required: true }, { name: "phone", label: "Phone" }, { name: "email", label: "Email", type: "email" }, { name: "dateOfBirth", label: "Date of birth", type: "date" }, { name: "gender", label: "Gender", type: "select", options: ["female", "male", "other", "prefer_not_to_say"] }, { name: "bloodGroup", label: "Blood group" }, { name: "address", label: "Address" }] },
   Doctors: { path: "/clinical/doctors", fields: ["name", "email", "phone", "specialty"] },
   Staff: { path: "/staff", fields: ["name", "email", "phone", "isActive", "createdAt"] },
@@ -94,7 +94,7 @@ export default function App() {
             : [request("/patients?limit=100"), request("/appointments")];
         const results = await Promise.all(requests);
         if (user.role === "admin") { setDashboard(results[0].totals); setPatients(results[1].items || []); setAppointments(results[2].items || []); }
-        else if (user.role === "patient") { setPatients(results[0].patient ? [results[0].patient] : []); setAppointments(results[1].items || []); setData(results[2].items || []); }
+        else if (user.role === "patient") { setPatients(results[0].patient ? [results[0].patient] : []); setAppointments(results[1].items || []); setData(results[2].items || []); const doctorResult = await request("/clinical/doctors"); setDoctors(doctorResult.items || []); }
         else { setPatients(results[0].items || []); setAppointments(results[1].items || []); }
         setData([]);
       } else if (page === "My profile") {
@@ -140,7 +140,7 @@ export default function App() {
     for (const [key, value] of Object.entries(raw)) {
       if (value === "") continue;
       const field = config.create.find(item => item.name === key);
-      payload[key] = field?.type === "number" ? Number(value) : value;
+      payload[key] = field?.type === "number" ? Number(value) : field?.type === "datetime-local" ? new Date(value).toISOString() : value;
     }
     try {
       await request(config.path, { method: "POST", body: JSON.stringify(payload) });
@@ -187,7 +187,7 @@ export default function App() {
         <footer>CarePoint Hospital Management System <span>•</span> Development environment</footer>
       </section>
     </main>
-    {modal && <div className="modal-backdrop" onClick={() => setModal(false)}><form className="modal" onSubmit={submitModule} onClick={e=>e.stopPropagation()}><div className="panel-head"><div><h3>Add {active.toLowerCase()}</h3><p>Enter the record details below.</p></div><button type="button" className="icon-btn" onClick={() => setModal(false)}><X size={18}/></button></div><div className="modal-fields">{MODULES[active].create.map(field => <label key={field.name}>{field.label}<Field field={field}/></label>)}</div><div className="modal-actions"><button type="button" className="secondary" onClick={() => setModal(false)}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Saving…" : "Save record"}</button></div></form></div>}
+    {modal && <div className="modal-backdrop" onClick={() => setModal(false)}><form className="modal" onSubmit={submitModule} onClick={e=>e.stopPropagation()}><div className="panel-head"><div><h3>Add {active.toLowerCase()}</h3><p>Enter the record details below.</p></div><button type="button" className="icon-btn" onClick={() => setModal(false)}><X size={18}/></button></div><div className="modal-fields">{MODULES[active].create.map(field => <label key={field.name}>{field.label}<Field field={field} doctors={doctors}/></label>)}</div><div className="modal-actions"><button type="button" className="secondary" onClick={() => setModal(false)}>Cancel</button><button className="primary" disabled={busy}>{busy ? "Saving…" : "Save record"}</button></div></form></div>}
   </div>;
 }
 
